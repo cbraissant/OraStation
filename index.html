@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="main.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      height: 100%;
+      background-color: #373539;
+    }
+
+    .metricBlock {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-width: 320px;
+      background-color: #40484F;
+      border: 1px solid #515151;
+      text-align: center;
+    }
+
+    .metricBlock::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      z-index: -1;
+      border-radius: 20px;
+      box-shadow: rgba(0, 0, 0, 0.9) -19px 19px 38px;
+    }
+
+    .chartBlock {
+      background-color: #40484F;
+      border: 1px solid #515151;
+      position: relative;
+    }
+
+    .chartBlock::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      z-index: -1;
+      border-radius: 20px;
+      box-shadow: rgba(0, 0, 0, 0.9) -19px 19px 38px;
+    }
+  </style>
+</head>
+
+<body class="w-full flex justify-center">
+  <div class="main-wrapper">
+    <div class="flex gap-x-4 justify-center my-8">
+      <button class="m-4 px-8 py-2 rounded-full text-white font-bold bg-sky-500 hover:bg-sky-700"
+        id="start">Start</button>
+      <button class="m-4 px-8 py-2 rounded-full text-white font-bold bg-sky-500 hover:bg-sky-700"
+        id="stop">Stop</button>
+    </div>
+
+    <div class="my-8 flex flex-wrap justify-center gap-6 text-white text-sky-500">
+      <!-- Timestamp sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <span id="timestamp" class="text-5xl font-bold">--</span>
+          <span class="text-sm text-sky-500">ms</span>
+        </div>
+        <div class="text-sky-500">Timestamp</div>
+      </div>
+      <!-- Humidty sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <span id="humidity" class="text-5xl font-bold">--</span>
+          <span class="text-sm text-sky-500">%</span>
+        </div>
+        <div class="text-sky-500">Humidity</div>
+      </div>
+      <!-- Temperature sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <span id="temperature" class="text-5xl font-bold">--</span>
+          <span class="text-sm text-sky-500">˚C</span>
+        </div>
+        <div class="text-sky-500">Temperature</div>
+      </div>
+      <!-- Pressure sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <span id="pressure" class="text-5xl font-bold">--</span>
+          <span class="text-sm text-sky-500">hPa</span>
+        </div>
+        <div class="text-sky-500">Pressure</div>
+      </div>
+      <!-- CO2 sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <span id="co2" class="text-5xl font-bold">--</span>
+          <span class="text-sm text-sky-500">ppm</span>
+        </div>
+        <div class="text-sky-500">CO2</div>
+      </div>
+      <!-- Accelerometer sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <div>
+            <span id="accelX" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">x</span>
+          </div>
+          <div>
+            <span id="accelY" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">y</span>
+          </div>
+          <div>
+            <span id="accelZ" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">z</span>
+          </div>
+        </div>
+        <div class="text-sky-500">Accelerometer [m/s<sup>2</sup>]</div>
+      </div>
+      <!-- Gyroscope sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <div>
+            <span id="gyroX" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">x</span>
+          </div>
+          <div>
+            <span id="gyroY" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">y</span>
+          </div>
+          <div>
+            <span id="gyroZ" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">z</span>
+          </div>
+        </div>
+        <div class="text-sky-500">Gyroscope [rad/s]</div>
+      </div>
+      <!-- PPG sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <div>
+            <span id="ppgRed" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">Red</span>
+          </div>
+          <div>
+            <span id="ppgIR" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">IR</span>
+          </div>
+          <div>
+            <span id="ppgGreen" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">Green</span>
+          </div>
+        </div>
+        <div class="text-sky-500">PPG [lux]</div>
+      </div>
+      <!-- Magnetic sensor -->
+      <div class="metricBlock p-4 rounded-3xl">
+        <div class="py-4">
+          <div>
+            <span id="magnX" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">x</span>
+          </div>
+          <div>
+            <span id="magnY" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">y</span>
+          </div>
+          <div>
+            <span id="magnZ" class="text-5xl font-bold">--</span>
+            <span class="text-sm text-sky-500">z</span>
+          </div>
+        </div>
+        <div class="text-sky-500">Magnetic</div>
+      </div>
+    </div>
+
+    <div class="chartBlock my-8 p-6 text-white text-sky-500  rounded-3xl">
+      <canvas id="myChart" style="max-height: 1152px;"></canvas>
+    </div>
+  </div>
+</body>
+
+</html>
