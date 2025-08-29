@@ -2,14 +2,21 @@ document.querySelector('#start').addEventListener('click', onStartButtonClick)
 document.querySelector('#stop').addEventListener('click', onStopButtonClick)
 
 
-// Temporary to avoid having to enter the UUID manually in the input field
-// Change UUID accordingly
-let serviceUuid = '4bc17c30-8818-473f-8155-7fd09e41b355'
-let characteristicUuid = '4bc17c31-8818-473f-8155-7fd09e41b355'
+/* Telemetry */
+let SERVICE_UUID = '4bc17c30-8818-473f-8155-7fd09e41b355'
+let CHARACTERISTIC_UUID = '4bc17c31-8818-473f-8155-7fd09e41b355'
+
+/* System Info */
+let SYSTEM_INFO_UUID = '1c296c70-7d1b-4c92-a572-9fb9eafcc93c'
+let FW_VERSION_UUID = '1c296c71-7d1b-4c92-a572-9fb9eafcc93c'
+let BUILD_TIME_UUID = '1c296c72-7d1b-4c92-a572-9fb9eafcc93c'
+let BOARD_NAME_UUID = '1c296c73-7d1b-4c92-a572-9fb9eafcc93c'
+let BLE_MAC_UUID = '1c296c74-7d1b-4c92-a572-9fb9eafcc93c'
+let DEVICE_ID_UUID = '1c296c75-7d1b-4c92-a572-9fb9eafcc93c'
 
 
 let device
-let characteristic;
+let telemetryCharacteristic;
 let datapoints = [];
 let labelIndex = 0;
 let datasets;
@@ -44,17 +51,23 @@ const elements = {
 // ************************************************************
 
 
+async function readString(characteristic) {
+    const value = await characteristic.readValue();
+    return new TextDecoder("utf-8").decode(value.buffer); 
+}
+
+
 async function onStartButtonClick() {
   
     try {
         if(!device){
             console.log('Requesting Bluetooth Device...');
-            console.log('Service UUID:' + serviceUuid);
+            console.log('Service UUID:' + SERVICE_UUID);
             
             device = await navigator.bluetooth.requestDevice({
                 // acceptAllDevices : true
                 filters: [{ name: ["OraOne_v01"] }],
-                optionalServices: [serviceUuid]
+                optionalServices: [SERVICE_UUID, SYSTEM_INFO_UUID]
             });
             
             console.log('• Name:             ' + device.name);
@@ -66,29 +79,62 @@ async function onStartButtonClick() {
         console.log('Connecting to GATT Server...');
         const server = await device.gatt.connect();
         console.log(server)
-        
-        
-        console.log('Getting Service...');
-        const service = await server.getPrimaryService(serviceUuid);
-        console.log(service)
-        
-        
-        console.log('Getting Characteristic...');
-        characteristic = await service.getCharacteristic(characteristicUuid);
-        console.log(characteristic)
-        
-        await characteristic.startNotifications();
-        
-        console.log('Notifications started');
-        characteristic.addEventListener('characteristicvaluechanged',
-            handleNotifications);
 
-        // chartInterval = setInterval(updateChart, 1000/50);
+        await readTelemetryData(server)
+        await readSystemInfo(server)
+
     } catch (error) {
         console.error('Argh! ' + error);
     }
 }
 
+async function readTelemetryData(server) {
+        /* Telemetry */
+        console.log('Getting Telemetry service...');
+        const telemetryService = await server.getPrimaryService(SERVICE_UUID);
+        console.log(telemetryService)
+        
+        console.log('Getting Telemetry characteristic...');
+        telemetryCharacteristic = await telemetryService.getCharacteristic(CHARACTERISTIC_UUID);
+        console.log(telemetryCharacteristic)
+        
+        await telemetryCharacteristic.startNotifications();
+        
+        console.log('Notifications started');
+        telemetryCharacteristic.addEventListener('characteristicvaluechanged',
+            handleTelemetryNotifications);
+}
+
+
+async function readSystemInfo(server) {
+    try {
+        console.log('Connecting to System Info service...');
+        const systemInfoService = await server.getPrimaryService(SYSTEM_INFO_UUID);
+
+        firmwareCharacteristic = await systemInfoService.getCharacteristic(FW_VERSION_UUID);
+        let firmwareValue = await readString(firmwareCharacteristic)
+        console.log(firmwareValue);
+
+        buildTimeCharacteristic = await systemInfoService.getCharacteristic(BUILD_TIME_UUID);
+        let buildTimeValue = await readString(buildTimeCharacteristic);
+        console.log(buildTimeValue);
+
+        boardNameCharacteristic = await systemInfoService.getCharacteristic(BOARD_NAME_UUID);
+        let boardNameValue = await readString(boardNameCharacteristic);
+        console.log(boardNameValue);
+
+        bleMacCharacteristic = await systemInfoService.getCharacteristic(BLE_MAC_UUID);
+        let bleMacValue = await readString(bleMacCharacteristic);
+        console.log(bleMacValue);
+
+        deviceCharacteristic = await systemInfoService.getCharacteristic(DEVICE_ID_UUID);
+        let deviceValue = await readString(deviceCharacteristic);
+        console.log(deviceValue);
+
+    } catch (error) {
+        console.error('Argh! ' + error);
+    }
+} 
 
 // ************************************************************
 
@@ -96,11 +142,11 @@ async function onStartButtonClick() {
 async function onStopButtonClick() {
     console.log("Interval stopped");
     
-    if (characteristic) {
+    if (telemetryCharacteristic) {
         try {
-            await characteristic.stopNotifications();
-            characteristic.removeEventListener('characteristicvaluechanged',
-                handleNotifications);
+            await telemetryCharacteristic.stopNotifications();
+            telemetryCharacteristic.removeEventListener('characteristicvaluechanged',
+                handleTelemetryNotifications);
             device.gatt.disconnect();
             console.log('• Notifications stopped');
             clearInterval(chartInterval);
@@ -128,7 +174,6 @@ const colors = [
 
 
 let labels = Array(DATA_LENGTH).fill(0);
-// console.log(labels)
 
 // Initialize an array of empty arrays
 let sensorsData = Array.from({ length: NUM_SENSORS }, () => Array(DATA_LENGTH).fill(0));
@@ -136,14 +181,14 @@ console.log(sensorsData)
 
 
 
-function handleNotifications(event) {
+function handleTelemetryNotifications(event) {
 
     let rawDataReceived = event.target.value;
     let dataView = new DataView(rawDataReceived.buffer);
   
     let numByteReceived = rawDataReceived.byteLength;
-    console.log("Number of byte received: " + numByteReceived)
-    console.log(rawDataReceived)
+    // console.log("Number of byte received: " + numByteReceived)
+    // console.log(rawDataReceived)
 
     let timestamp = dataView.getInt32(0, true);  // true for little-endian
     let humidity = dataView.getInt32(4,true);
@@ -190,13 +235,13 @@ function handleNotifications(event) {
 
     }
     labels.push(timestamp)
-    console.log(labels)
+    // console.log(labels)
 
     sensorsData[0].push(accelX/10000)
     sensorsData[1].push(accelY/10000)
     sensorsData[2].push(accelZ/10000)
 
-    console.log(sensorsData)
+    // console.log(sensorsData)
 }
 
 function updateChart() {
